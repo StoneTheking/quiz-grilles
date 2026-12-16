@@ -193,7 +193,7 @@ code{background:var(--line);padding:1px 5px;border-radius:4px;overflow-wrap:anyw
 <section class="panel">
 <h3>Quiz</h3>
 <label for="oLvl">Niveau</label>
-<select id="oLvl"><option value="1">Essentiel : 8 grilles pop/rock</option><option value="2">Complet : 16 grilles (mineur, emprunts, jazz)</option></select>
+<select id="oLvl"><option value="1">Essentiel : 8 grilles pop et rock</option><option value="2">Complet : 24 grilles (mineur, emprunts, jazz…)</option></select>
 <label for="oNb" style="margin-top:12px">Nombre de choix</label>
 <select id="oNb"><option value="4">4 choix</option><option value="6">6 choix</option><option value="all">Toutes les grilles du niveau</option></select>
 <label for="oFocus" style="margin-top:12px">Grilles à travailler</label>
@@ -231,9 +231,17 @@ L:{n:'Les accords empruntés',d:'I III IV iv',m:'maj',l:2,tip:"Le III majeur son
 M:{n:'La dominante secondaire',d:'vi I V II',m:'maj',l:2,tip:"Le II est majeur : une montée de tension avant de repartir sur le vi."},
 N:{n:'Le départ sur le IV',d:'IV V I vi',m:'maj',l:2,tip:"La boucle démarre sur le IV, ce qui donne un élan permanent."},
 O:{n:'Le mixolydien planant',d:'I v v ii',m:'maj',l:2,tip:"Le v est mineur : la tension du V disparaît, ça plane."},
-P:{n:'Le cycle des quintes',d:'i7 iv7 VII7 IIImaj7 VImaj7 iiø7 V7 i7',m:'min',l:2,tip:"Chaque accord monte d'une quarte : la colonne vertébrale du jazz."}
+P:{n:'Le cycle des quintes',d:'i7 iv7 VII7 IIImaj7 VImaj7 iiø7 V7 i7',m:'min',l:2,tip:"Chaque accord monte d'une quarte : la colonne vertébrale du jazz."},
+Q:{n:'Le cercle jazz',d:'I vi ii V',m:'maj',l:2,tip:"Comme le doo-wop, mais le 3e accord est mineur (ii) au lieu du IV majeur."},
+R:{n:'Le grunge',d:'I IV bIII bVI',m:'maj',l:2,tip:"Quatre accords majeurs, dont deux empruntés au mineur (bIII et bVI) : ça sonne brut."},
+S:{n:'Le cycle de Hey Joe',d:'bVI bIII bVII IV I',m:'maj',l:2,tip:"Chaque accord monte d'une quinte jusqu'à la tonique : la boucle remonte vers le I."},
+T:{n:'Le blues mineur',d:'i i i i iv iv i i VI V i i',show:'i–iv–VI–V sur 12 mesures',m:'min',l:2,tip:"La structure du blues 12 mesures, mais en mineur, avec un VI puis un V vers la fin."},
+W:{n:'La pop sombre bis',d:'vi I V IV',m:'maj',l:2,tip:"Les accords de la grille pop, mais on part du mineur et on passe tout de suite au I."},
+X:{n:'La grille de Hotel California',d:'i V VII IV VI III iv V',m:'min',l:2,tip:"Huit accords en mineur qui descendent par quartes, avec un V majeur qui relance."},
+Y:{n:'La remontée vi–V–I',d:'vi V I',m:'maj',l:2,tip:"Trois accords : le mineur, le V juste en dessous, puis la résolution sur le I."},
+Z:{n:'La descente vers la tonique',d:'vi V IV I',m:'maj',l:2,tip:"La basse descend pas à pas du vi jusqu'au I : une conclusion apaisée."}
 };
-const CONF={A:'CBN',B:'AFKM',C:'AD',D:'HGC',E:'AC',F:'IJB',G:'DJO',H:'DG',I:'FJ',J:'FKG',K:'JBF',L:'GA',M:'BA',N:'AB',O:'GA',P:'FI'};
+const CONF={A:'CBNW',B:'AFKMW',C:'ADQ',D:'HGC',E:'AC',F:'IJB',G:'DJO',H:'DG',I:'FJ',J:'FKG',K:'JBF',L:'GA',M:'BA',N:'AB',O:'GA',P:'FIX',Q:'CAP',R:'GL',S:'GR',T:'HF',W:'BA',X:'PF',Y:'BWZ',Z:'BYA'};
 const deg=g=>G[g].show||G[g].d.split(' ').join('–');
 
 /* [titre, artiste, grille, tonalité, accords, partie, remarque] */
@@ -337,11 +345,110 @@ const RAW=[
 ['Fly Me to the Moon','Frank Sinatra','P','Am','Lam7 – Rém7 – Sol7 – Domaj7 – Famaj7 – Siø7 – Mi7 – Lam7','couplet',''],
 ['I Will Survive','Gloria Gaynor','P','Am','Lam – Rém – Sol – Do – Fa – Siø – Mi','couplet',''],
 ['Still Got the Blues','Gary Moore','P','Am','','couplet',''],
-['Les Feuilles mortes','Yves Montand','P','','','couplet','Autumn Leaves en anglais.']
+['Les Feuilles mortes','Yves Montand','P','','','couplet','Autumn Leaves en anglais.'],
+['Demons','Imagine Dragons','A','Eb','Mib – Sib – Dom – Lab','refrain',''],
+['Love Story','Taylor Swift','A','D','','couplet','Souvent joué Do – Sol – Lam – Fa avec un capo en case 2.'],
+['Wagon Wheel','Old Crow Medicine Show','A','A','','refrain','Reprise célèbre par Darius Rucker.'],
+['It\'s My Life','Bon Jovi','B','Eb','Dom – Lab – Mib – Sib','refrain',''],
+['In the End','Linkin Park','B','','','boucle de piano',''],
+['The Scientist','Coldplay','B','F','Rém – Sib – Fa','couplet','Variante vi–IV–I, sans le V.'],
+['Poker Face','Lady Gaga','B','','','refrain',''],
+['Crocodile Rock','Elton John','C','G','Sol – Mim – Do – Ré','couplet',''],
+['Stay','Maurice Williams & the Zodiacs','C','','','tout le morceau',''],
+['Wonderful World','Sam Cooke','C','','','couplet',''],
+['I Will Always Love You','Whitney Houston','C','','','refrain',''],
+['Beautiful Girls','Sean Kingston','C','','','tout le morceau','Reprend la grille de Stand By Me.'],
+['Rockin\' All Over the World','Status Quo','D','G','Sol – Do – Ré','couplet',''],
+['Down on the Corner','Creedence Clearwater Revival','D','C','Do – Sol – Do / Fa – Do – Sol – Do','couplet',''],
+['Good Lovin\'','The Young Rascals','D','G','Sol – Do – Ré – Do','refrain','Variante I–IV–V–IV.'],
+['Blowin\' in the Wind','Bob Dylan','D','D','Ré – Sol – La','couplet',''],
+['You Shook Me All Night Long','AC/DC','D','G','Sol – Do – Ré','refrain',''],
+['Love Me Do','The Beatles','D','G','Sol – Do – Ré','couplet',''],
+['Guantanamera','Joseíto Fernández','D','C','Do – Fa – Sol','tout le morceau','Variante I–IV–V–IV.'],
+['Wonderful Tonight','Eric Clapton','D','G','Sol – Ré – Do – Ré','couplet','Variante I–V–IV–V.'],
+['Three Little Birds','Bob Marley','D','A','La – Ré – La – Mi','refrain','Variante I–IV–I–V.'],
+['Stir It Up','Bob Marley','D','A','La – Ré – Mi – Ré','tout le morceau','Variante I–IV–V–IV.'],
+['Folsom Prison Blues','Johnny Cash','D','E','Mi – La – Mi – Si7 – Mi','couplet','Un blues façon country.'],
+['Hey Jude','The Beatles','D','F','Fa – Do – Do7 – Fa / Sib – Fa – Do7 – Fa','couplet','Le final passe au rock mixolydien.'],
+['Chasing Cars','Snow Patrol','D','A','La – Mi – Ré','refrain','Variante I–V–IV.'],
+['All the Small Things','Blink-182','D','C','Do – Sol – Fa','tout le morceau','Variante I–V–IV.'],
+['Yellow','Coldplay','D','B','Si – Fa# – Mi','couplet','Variante I–V–IV.'],
+['This Land Is Your Land','Woody Guthrie','D','C','Do – Fa – Do – Sol','tout le morceau','Variante I–IV–I–V.'],
+['You Are My Sunshine','Jimmie Davis','D','','','tout le morceau',''],
+['Amazing Grace','Chant traditionnel','D','G','Sol – Do – Sol – Ré','tout le morceau',''],
+['Will the Circle Be Unbroken','The Carter Family','D','','','tout le morceau',''],
+['Kumbaya','Chant traditionnel','D','','','tout le morceau','Variante I–IV–I–V.'],
+['I Fought the Law','The Bobby Fuller Four','D','G','Sol – Do – Sol – Ré','couplet',''],
+['Sloop John B','The Beach Boys','D','','','tout le morceau',''],
+['Get Back','The Beatles','D','A','La – Ré – La','couplet',''],
+['Midnight Special','Creedence Clearwater Revival','D','','','refrain',''],
+['When the Saints Go Marching In','Louis Armstrong','D','','','tout le morceau',''],
+['Jingle Bells','Chant de Noël','D','','','refrain',''],
+['Hook','Blues Traveler','E','','','couplet',''],
+['C U When U Get There','Coolio','E','','','tout le morceau','Échantillonne le Canon de Pachelbel.'],
+['Canon Rock','JerryC','E','E','','tout le morceau','Le Canon à la guitare électrique.'],
+['Malagueña','Ernesto Lecuona','F','','','thème','La descente andalouse par excellence.'],
+['Bamboléo','Gipsy Kings','F','Am','Lam – Sol – Fa – Mi','couplet',''],
+['Takin\' Care of Business','Bachman-Turner Overdrive','G','C','Do – Sib – Fa','couplet',''],
+['More Than a Feeling','Boston','G','D','Ré – Do – Sol','couplet',''],
+['Highway to Hell','AC/DC','G','A','La – Ré – Sol','refrain',''],
+['Rock Me Baby','B.B. King','H','','','couplet',''],
+['Boom Boom','John Lee Hooker','H','','','couplet',''],
+['Dust My Broom','Elmore James','H','','','couplet',''],
+['Stormy Monday','T-Bone Walker','H','','','couplet','Blues lent, avec des accords jazz.'],
+['Every Day I Have the Blues','B.B. King','H','','','couplet',''],
+['Let the Good Times Roll','Louis Jordan','H','','','couplet',''],
+['Blue Monday','Fats Domino','H','','','couplet',''],
+['Lucille','Little Richard','H','','','couplet',''],
+['Good Golly Miss Molly','Little Richard','H','','','couplet',''],
+['Rip It Up','Little Richard','H','','','couplet',''],
+['Whole Lotta Shakin\' Goin\' On','Jerry Lee Lewis','H','','','couplet',''],
+['Route 66','Nat King Cole','H','','','couplet',''],
+['Before You Accuse Me','Eric Clapton','H','','','couplet',''],
+['The Sky Is Crying','Elmore James','H','','','couplet','Blues lent.'],
+['Texas Flood','Stevie Ray Vaughan','H','','','couplet','Blues lent.'],
+['Hide Away','Freddie King','H','','','thème','Instrumental.'],
+['Tush','ZZ Top','H','','','couplet',''],
+['Shake Your Moneymaker','Elmore James','H','','','couplet',''],
+['Matchbox','Carl Perkins','H','','','couplet',''],
+['Reelin\' and Rockin\'','Chuck Berry','H','','','couplet',''],
+['Green Onions','Booker T. & the M.G.\'s','H','F','','thème','Un riff sombre posé sur un blues 12 mesures.'],
+['Can\'t Buy Me Love','The Beatles','H','C','','couplet','Le refrain change de grille.'],
+['Money (That\'s What I Want)','Barrett Strong','H','','','couplet',''],
+['School Days','Chuck Berry','H','','','couplet',''],
+['Further on Up the Road','Eric Clapton','H','','','couplet',''],
+['Why Don\'t We Do It in the Road?','The Beatles','H','','','tout le morceau',''],
+['Yer Blues','The Beatles','H','','','couplet','En 6/8.'],
+['Birthday','The Beatles','H','A','','couplet',''],
+['C.C. Rider','Chuck Willis','H','','','couplet',''],
+['Pinetop\'s Boogie Woogie','Pinetop Smith','H','','','thème','Le boogie-woogie au piano.'],
+['Honky Tonk','Bill Doggett','H','','','thème','Instrumental.'],
+['I\'m Tore Down','Freddie King','H','','','couplet',''],
+['Born Under a Bad Sign','Albert King','H','','','couplet',''],
+['Keep A-Knockin\'','Little Richard','H','','','couplet',''],
+['Ready Teddy','Little Richard','H','','','couplet',''],
+['Sweet Little Angel','B.B. King','H','','','couplet','Blues lent.'],
+['Little Red Rooster','Howlin\' Wolf','H','','','couplet','Blues lent.'],
+['The Things That I Used to Do','Guitar Slim','H','','','couplet','Blues lent.'],
+['Blue Moon','The Marcels','Q','','','couplet',''],
+['You Send Me','Sam Cooke','Q','','','couplet',''],
+['This Boy','The Beatles','Q','','','couplet',''],
+['I Got Rhythm','George Gershwin','Q','','','thème','La base des « rhythm changes » du jazz.'],
+['Meet the Flintstones','Les Pierrafeu','Q','','','tout le morceau','Le générique des Pierrafeu.'],
+['Sh-Boom','The Chords','Q','','','couplet',''],
+['Smells Like Teen Spirit','Nirvana','R','F','Fa – Sib – Lab – Réb','tout le morceau','Joué en accords puissants.'],
+['Hey Joe','Jimi Hendrix','S','E','Do – Sol – Ré – La – Mi','couplet',''],
+['The Thrill Is Gone','B.B. King','T','Bm','Sim – Mim – Sim – Sol – Fa# – Sim','couplet',''],
+['Hello','Adele','W','Ab','Fam – Lab – Mib – Réb','couplet',''],
+['Counting Stars','OneRepublic','W','E','Do#m – Mi – Si – La','tout le morceau',''],
+['Hotel California','Eagles','X','Bm','Sim – Fa# – La – Mi – Sol – Ré – Mim – Fa#','couplet',''],
+['Riptide','Vance Joy','Y','C','Lam – Sol – Do','couplet',''],
+['Let It Be','The Beatles','Z','C','Lam – Sol – Fa – Do','refrain','Le couplet utilise la grille pop.'],
+['Good Riddance (Time of Your Life)','Green Day','Z','G','Mim – Ré – Do – Sol','refrain','Le couplet est en rock de base.']
 ];
 
 let custom=store.get('custom',[]);
-const songs=()=>RAW.concat(custom).filter(r=>G[r[2]]).map(r=>({t:r[0],a:r[1],g:r[2],k:r[3]||'',ch:r[4]||'',s:r[5]||'',n:r[6]||'',id:(r[0]+'|'+r[1]).toLowerCase()}));
+const songs=()=>RAW.concat(custom).filter(r=>G[r[2]]).map(r=>({t:r[0],a:r[1],g:r[2],k:r[3]||'',ch:r[4]||'',s:r[5]||'',n:r[6]||'',id:(r[0]+'|'+r[1]+(['Z','D'].includes(r[2])&&/^(Let It Be|Good Riddance|Hey Jude)/.test(r[0])?'|'+r[2]:'')).toLowerCase()}));
 let set=Object.assign({lvl:1,nb:6,focus:'',rev:true},store.get('settings',{}));
 let stats=store.get('stats',{}),err=store.get('err',{}),vids=store.get('vids',{});
 let apiKey=store.get('apikey','');
@@ -401,7 +508,7 @@ function pool(){let p=songs().filter(s=>set.lvl==2||G[s.g].l==1);if(set.focus)p=
 function pick(){
   const p=pool();if(!p.length)return null;
   let c=p.filter(s=>!recent.includes(s.id));if(!c.length)c=p;
-  const w=c.map(s=>1+(set.rev?(err[s.id]||0)*3:0));let r=Math.random()*w.reduce((a,b)=>a+b,0);
+  const cnt={};p.forEach(s=>cnt[s.g]=(cnt[s.g]||0)+1);const w=c.map(s=>(1+(set.rev?(err[s.id]||0)*3:0))/Math.sqrt(cnt[s.g]));let r=Math.random()*w.reduce((a,b)=>a+b,0);
   for(let i=0;i<c.length;i++){r-=w[i];if(r<=0)return c[i]}return c[c.length-1];
 }
 function choicesFor(g){
