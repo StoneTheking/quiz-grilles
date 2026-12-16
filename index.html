@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quiz des grilles</title>
+<meta name="description" content="Quiz d'oreille : écoute un morceau sur YouTube et devine sa grille d'accords en degrés (I–V–vi–IV, blues, Canon, descente andalouse…).">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4efe6,#15120f);--card:light-dark(#fffdf8,#221d19);--ink:light-dark(#1d1915,#f3ece2);--mut:light-dark(#6b6259,#a99d91);--line:light-dark(#e0d6c7,#3b332c);--acc:#d7263d;--acc2:light-dark(#0f4c5c,#6cc0d0);--ok:light-dark(#1f7a4d,#55c98f);--ko:light-dark(#b8322a,#ff8070)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card)}
+button:hover{border-color:var(--mut)}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+input,select{min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:16px;width:100%}
+h1,h2,h3{line-height:1.05;margin:0}
+.mut{color:var(--mut)}.sm{font-size:14px}
+.wrap{max-width:1240px;margin:0 auto;padding:20px 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--acc);color:#fff}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding-block:14px}
+.top h1{font-size:clamp(26px,4vw,36px);font-weight:800;margin-right:auto}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{background:transparent;color:#fff;border-color:rgba(255,255,255,.45)}
+.tabs button[aria-current=page]{background:#fff;color:var(--acc);font-weight:700;border-color:#fff}
+.sc{display:flex;gap:16px;font-size:14px}
+.sc b{display:block;font-size:22px;line-height:1.1}
+</style>
+<header class="top"><div class="wrap">
+<h1>Quiz des grilles</h1>
+<nav class="tabs" aria-label="Sections">
+<button data-v="quiz" aria-current="page">Quiz</button>
+<button data-v="carnet">Carnet</button>
+<button data-v="reglages">Réglages</button>
+</nav>
+<div class="sc" aria-live="polite">
+<div><b id="sScore">0</b>points</div>
+<div><b id="sTot">0/0</b>réussis</div>
+<div><b id="sStreak">0</b>série</div>
+<div><b id="sBest">0</b>record</div>
+</div>
+</div></header>
+
+<style>
+.quiz{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:880px){.quiz{grid-template-columns:minmax(0,1fr)}}
+.screen{aspect-ratio:16/9;background:#000;border-radius:14px;overflow:hidden;position:relative}
+#player,.screen iframe{width:100%;height:100%;display:block;border:0}
+.vmsg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#17130f;color:#f3ece2;padding:20px;text-align:center}
+.vmsg button{background:#2a241f;color:#f3ece2;border-color:#4a4038}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.ctrl a{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;color:var(--acc2)}
+.paste{display:flex;gap:8px;margin-top:10px}
+.paste input{flex:1}
+.song{margin-bottom:16px}
+.song h2{font-size:clamp(30px,4.2vw,46px);font-weight:800}
+.song .art{font-size:19px;margin-top:6px}
+.part{display:inline-block;margin-top:10px;padding:4px 10px;border-radius:8px;background:color-mix(in srgb,var(--acc2) 16%,transparent);color:var(--acc2);font-weight:500;font-size:14px}
+.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0}
+@media(max-width:480px){.choices{grid-template-columns:minmax(0,1fr)}}
+.ch{display:flex;gap:6px}
+.opt{flex:1;text-align:left;display:flex;flex-direction:column;gap:2px;padding:10px 12px}
+.opt b{font-weight:700}
+.opt span{color:var(--mut);font-size:14px;overflow-wrap:anywhere}
+.opt.ok{border:2px solid var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--card))}
+.opt.ko{border:2px solid var(--ko);background:color-mix(in srgb,var(--ko) 14%,var(--card))}
+.lis{font-size:13px;padding:6px 10px}
+.hints{display:flex;flex-wrap:wrap;gap:8px}
+.htxt{margin:10px 0 0;color:var(--acc2);font-weight:500}
+.fb{border-radius:14px;background:var(--card);border:1px solid var(--line);padding:16px 18px;margin-top:16px}
+.fb h3{font-size:22px}
+.okt{color:var(--ok)}.kot{color:var(--ko)}
+.big{font-size:22px;font-weight:700;margin:8px 0}
+.fb p{margin:6px 0}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+</style>
+<main id="v-quiz" class="wrap">
+<div class="quiz">
+<section aria-label="Lecteur">
+<div class="screen">
+<div id="player"></div>
+<div class="vmsg" id="vmsg"><p id="vmsgT">Chargement du lecteur YouTube…</p><div class="row" id="vmsgB"></div></div>
+</div>
+<div class="ctrl">
+<button id="bPlay">Lecture / pause</button>
+<button id="bBack">− 10 s</button>
+<button id="bFwd">+ 10 s</button>
+<button id="bSpeed">Vitesse × 1</button>
+<button id="bOther">Autre vidéo</button>
+<a id="ytLink" href="https://www.youtube.com" target="_blank" rel="noopener">Ouvrir sur YouTube</a>
+</div>
+<form class="paste" id="pasteF"><input id="pasteI" placeholder="Coller un lien YouTube pour ce morceau" aria-label="Lien YouTube"><button>Utiliser</button></form>
+</section>
+
+<section aria-label="Question">
+<div class="song">
+<p class="mut sm" id="qNum">Morceau</p>
+<h2 id="songT">Prêt ?</h2>
+<p class="art mut" id="songA">Lance le premier morceau.</p>
+<span class="part" id="songS" hidden></span>
+</div>
+<p class="mut sm">Quelle grille entends-tu ?</p>
+<div class="choices" id="choices"></div>
+<div class="hints">
+<button id="bH1">Indice : le 1er accord (−1 pt)</button>
+<button id="bH2">Indice : écouter les grilles (−1 pt)</button>
+<button class="pri" id="bNext">Morceau suivant</button>
+</div>
+<p class="htxt" id="hTxt" aria-live="polite"></p>
+<div class="fb" id="fb" hidden aria-live="polite">
+<h3 id="fbH"></h3>
+<div id="fbB"></div>
+<div class="row"><button id="bPlayGrid">Écouter la grille au synthé</button><button class="pri" id="bNext2">Morceau suivant</button></div>
+</div>
+</section>
+</div>
+</main>
+
+<style>
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px;margin-top:16px}
+.gc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.gc header{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.gc h3{font-size:19px}
+.tag{font-size:13px;color:var(--mut)}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;background:var(--acc2)}
+.gc ul{padding-left:18px;margin:8px 0 0;font-size:14px}
+details summary{cursor:pointer;margin-top:10px;color:var(--acc2)}
+.add{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:24px}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:10px}
+label{font-size:14px;color:var(--mut);display:block}
+</style>
+<main id="v-carnet" class="wrap" hidden>
+<h2 style="font-size:clamp(28px,4vw,40px)">Carnet des grilles</h2>
+<p class="mut">Chaque grille, sa recette pour la reconnaître, ton taux de réussite et les morceaux qui l'utilisent. « S'entraîner » lance un quiz sur cette grille uniquement.</p>
+<div class="cgrid" id="cGrid"></div>
+<section class="add">
+<h3>Ajouter un morceau</h3>
+<p class="mut sm">Il sera ajouté au quiz sur cet appareil.</p>
+<form id="addF">
+<div class="fgrid">
+<div><label for="aT">Titre</label><input id="aT" required></div>
+<div><label for="aA">Artiste</label><input id="aA" required></div>
+<div><label for="aG">Grille</label><select id="aG"></select></div>
+<div><label for="aK">Tonalité (ex. G, Am, F#m)</label><input id="aK"></div>
+<div><label for="aS">Partie à écouter</label><input id="aS" placeholder="refrain"></div>
+</div>
+<div class="row"><button class="pri">Ajouter</button><span class="mut sm" id="addMsg" aria-live="polite"></span></div>
+</form>
+<ul id="custL" class="sm"></ul>
+</section>
+</main>
+
+<style>
+.set{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+@media(max-width:880px){.set{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.panel h3{font-size:20px;margin-bottom:8px}
+.panel ol{padding-left:20px}
+.panel li{margin:4px 0}
+.chk{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:16px;margin-top:12px}
+.chk input{width:22px;min-height:22px}
+code{background:var(--line);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+</style>
+<main id="v-reglages" class="wrap" hidden>
+<div class="set">
+<section class="panel">
+<h3>Clé API YouTube</h3>
+<p class="mut sm">Elle sert à trouver automatiquement la vidéo de chaque morceau. Elle reste dans ce navigateur. Sans clé, colle un lien YouTube à la main sous le lecteur.</p>
+<form id="keyF" class="paste"><input id="keyI" type="password" autocomplete="off" placeholder="AIza…" aria-label="Clé API YouTube"><button class="pri">Enregistrer</button></form>
+<p class="sm" id="keyMsg" aria-live="polite"></p>
+<details open><summary>Obtenir une clé gratuite (5 minutes)</summary>
+<ol class="sm">
+<li>Va sur <a href="https://console.cloud.google.com/" target="_blank" rel="noopener">console.cloud.google.com</a> et crée un projet.</li>
+<li>Menu « API et services » → « Bibliothèque » → active <b>YouTube Data API v3</b>.</li>
+<li>« Identifiants » → « Créer des identifiants » → « Clé API ».</li>
+<li>Restreins la clé : « Sites Web » avec l'adresse <code id="origin"></code>, et API « YouTube Data API v3 » uniquement.</li>
+<li>Colle la clé ci-dessus.</li>
+</ol>
+<p class="mut sm">Le quota gratuit permet environ 100 recherches par jour. Chaque vidéo trouvée est mémorisée, donc un morceau ne coûte qu'une recherche.</p>
+</details>
+</section>
+<section class="panel">
+<h3>Quiz</h3>
+<label for="oLvl">Niveau</label>
+<select id="oLvl"><option value="1">Essentiel : 8 grilles pop/rock</option><option value="2">Complet : 16 grilles (mineur, emprunts, jazz)</option></select>
+<label for="oNb" style="margin-top:12px">Nombre de choix</label>
+<select id="oNb"><option value="4">4 choix</option><option value="6">6 choix</option><option value="all">Toutes les grilles du niveau</option></select>
+<label for="oFocus" style="margin-top:12px">Grilles à travailler</label>
+<select id="oFocus"></select>
+<label class="chk"><input type="checkbox" id="oRev">Révision : les morceaux ratés reviennent plus souvent</label>
+<div class="row">
+<button id="bClearV">Oublier les vidéos trouvées</button>
+<button id="bReset">Remettre les stats à zéro</button>
+</div>
+<p class="sm mut" id="setMsg" aria-live="polite"></p>
+</section>
+</div>
+</main>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem('qg_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('qg_'+k,JSON.stringify(v))}catch(e){}}};
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+const G={
+A:{n:'La grille pop',d:'I V vi IV',m:'maj',l:1,tip:"Le mineur arrive en 3e position, juste après la tension du V."},
+B:{n:'La pop sombre',d:'vi IV I V',m:'maj',l:1,tip:"La boucle démarre sur un accord mineur, puis s'éclaire sur le I."},
+C:{n:'Le doo-wop (années 50)',d:'I vi IV V',m:'maj',l:1,tip:"Le mineur arrive juste après la tonique, et la boucle finit sur le V qui relance."},
+D:{n:'Le rock de base',d:'I IV V',m:'maj',l:1,tip:"Uniquement des accords majeurs, sur une boucle courte (I–IV–V, I–IV–V–IV, I–IV–I–V…)."},
+E:{n:'Le Canon',d:'I V vi iii IV I IV V',m:'maj',l:1,tip:"Huit accords lus par paires : le 2e accord de chaque paire est une quarte plus bas."},
+F:{n:'La descente andalouse',d:'i VII VI V',m:'min',l:1,tip:"La basse descend note par note, et le V majeur final relance la boucle."},
+G:{n:'Le rock mixolydien',d:'I bVII IV',m:'maj',l:1,tip:"Un accord majeur un ton sous la tonique, sans vraie tension V–I."},
+H:{n:'Le blues 12 mesures',d:'I7 I7 I7 I7 IV7 IV7 I7 I7 V7 IV7 I7 I7',show:'I–IV–V sur 12 mesures',m:'maj',l:1,tip:"Un long cycle : 4 mesures sur le I, puis le IV, et le V seulement vers la fin."},
+I:{n:'Le mineur harmonique',d:'i VI V',m:'min',l:2,tip:"Trois accords en mineur, avec un V majeur qui tire vers le i."},
+J:{n:'La boucle rock mineure',d:'i VII VI VII',m:'min',l:2,tip:"La boucle oscille entre le VII et le VI, sans jamais résoudre par un V."},
+K:{n:'Le mineur dorien',d:'i III VII IV',m:'min',l:2,tip:"Un IV majeur en mineur : mélancolique mais lumineux."},
+L:{n:'Les accords empruntés',d:'I III IV iv',m:'maj',l:2,tip:"Le III majeur sonne étrange, puis le IV passe au mineur."},
+M:{n:'La dominante secondaire',d:'vi I V II',m:'maj',l:2,tip:"Le II est majeur : une montée de tension avant de repartir sur le vi."},
+N:{n:'Le départ sur le IV',d:'IV V I vi',m:'maj',l:2,tip:"La boucle démarre sur le IV, ce qui donne un élan permanent."},
+O:{n:'Le mixolydien planant',d:'I v v ii',m:'maj',l:2,tip:"Le v est mineur : la tension du V disparaît, ça plane."},
+P:{n:'Le cycle des quintes',d:'i7 iv7 VII7 IIImaj7 VImaj7 iiø7 V7 i7',m:'min',l:2,tip:"Chaque accord monte d'une quarte : la colonne vertébrale du jazz."}
+};
+const CONF={A:'CBN',B:'AFKM',C:'AD',D:'HGC',E:'AC',F:'IJB',G:'DJO',H:'DG',I:'FJ',J:'FKG',K:'JBF',L:'GA',M:'BA',N:'AB',O:'GA',P:'FI'};
+const deg=g=>G[g].show||G[g].d.split(' ').join('–');
+
+/* [titre, artiste, grille, tonalité, accords, partie, remarque] */
+const RAW=[
+['With or Without You','U2','A','D','Ré – La – Sim – Sol','tout le morceau','La même boucle du début à la fin.'],
+['Let It Be','The Beatles','A','C','Do – Sol – Lam – Fa','couplet','Le refrain change de grille.'],
+['Someone Like You','Adele','A','A','La – Mi – Fa#m – Ré','couplet',''],
+["I'm Yours",'Jason Mraz','A','B','Si – Fa# – Sol#m – Mi','couplet',''],
+['No Woman, No Cry','Bob Marley','A','C','Do – Sol – Lam – Fa','tout le morceau','Le reggae joue les accords en contretemps.'],
+["You're Beautiful",'James Blunt','A','Eb','Mib – Sib – Dom – Lab','couplet',''],
+['Hey, Soul Sister','Train','A','E','Mi – Si – Do#m – La','couplet','Joué au ukulélé.'],
+['When I Come Around','Green Day','A','G','Sol – Ré – Mim – Do','couplet',''],
+["Don't Stop Believin'",'Journey','A','E','Mi – Si – Do#m – La','début du couplet','La 2e ligne passe par un iii.'],
+['Take Me Home, Country Roads','John Denver','A','A','La – Mi – Fa#m – Ré','refrain','Le couplet utilise une autre grille.'],
+['So Lonely','The Police','A','','','refrain','Même grille que No Woman, No Cry.'],
+['Zombie','The Cranberries','B','G','Mim – Do – Sol – Ré','refrain',''],
+['Despacito','Luis Fonsi','B','D','Sim – Sol – Ré – La','refrain',''],
+['Save Tonight','Eagle-Eye Cherry','B','C','Lam – Fa – Do – Sol','tout le morceau',''],
+['Wake Me Up','Avicii','B','D','Sim – Sol – Ré – La','refrain',''],
+['Numb','Linkin Park','B','A','Fa#m – Ré – La – Mi','couplet',''],
+['Faded','Alan Walker','B','','','tout le morceau',''],
+['One of Us','Joan Osborne','B','','','refrain',''],
+['All of Me','John Legend','B','Ab','Fam – Réb – Lab – Mib','couplet',''],
+['Stand By Me','Ben E. King','C','A','La – Fa#m – Ré – Mi','couplet',''],
+['Every Breath You Take','The Police','C','A','La – Fa#m – Ré – Mi','couplet','Joué en arpèges.'],
+['Perfect','Ed Sheeran','C','Ab','Lab – Fam – Réb – Mib','couplet','Souvent joué Sol – Mim – Do – Ré avec un capo en case 1.'],
+['Baby','Justin Bieber','C','Eb','','tout le morceau',''],
+['Earth Angel','The Penguins','C','','','couplet','Slow des années 50 en 6/8.'],
+['Unchained Melody','The Righteous Brothers','C','','','début du couplet',''],
+['Last Kiss','Pearl Jam','C','G','Sol – Mim – Do – Ré','tout le morceau','Reprise d\'un tube de 1964.'],
+['Duke of Earl','Gene Chandler','C','','','tout le morceau',''],
+["D'yer Mak'er",'Led Zeppelin','C','','','couplet','Du doo-wop joué façon reggae.'],
+['All I Have to Do Is Dream','The Everly Brothers','C','','','couplet',''],
+['Runaround Sue','Dion','C','','','couplet',''],
+['Please Mr. Postman','The Marvelettes','C','','','couplet',''],
+['Heart and Soul','Hoagy Carmichael','C','','','thème','La grille que tout le monde joue au piano.'],
+['Diana','Paul Anka','C','','','couplet',''],
+['A Teenager in Love','Dion and the Belmonts','C','','','couplet',''],
+['Donna','Ritchie Valens','C','','','couplet',''],
+['In the Still of the Night','The Five Satins','C','','','couplet',''],
+['La Bamba','Ritchie Valens','D','C','Do – Fa – Sol','tout le morceau','Variante I–IV–V–IV.'],
+['Twist and Shout','The Beatles','D','D','Ré – Sol – La','couplet','Variante I–IV–V–IV.'],
+['Wild Thing','The Troggs','D','A','La – Ré – Mi – Ré','couplet','Variante I–IV–V–IV.'],
+['Good Riddance (Time of Your Life)','Green Day','D','G','Sol – Do – Ré','couplet','Le refrain passe par vi–V–IV–I.'],
+['Blitzkrieg Bop','Ramones','D','A','La – Ré – Mi','couplet',''],
+['Brown Eyed Girl','Van Morrison','D','G','Sol – Do – Sol – Ré','couplet','Variante I–IV–I–V.'],
+['Bad Moon Rising','Creedence Clearwater Revival','D','D','Ré – La – Sol – Ré','couplet','Variante I–V–IV–I.'],
+['Hang On Sloopy','The McCoys','D','','','tout le morceau','Variante I–IV–V–IV.'],
+['Leaving on a Jet Plane','John Denver','D','','','couplet',''],
+['Ring of Fire','Johnny Cash','D','G','Sol – Do – Sol / Sol – Ré – Sol','couplet','Le refrain descend V–IV–I.'],
+["I Love Rock 'n' Roll",'Joan Jett & the Blackhearts','D','E','Mi – La – Si','refrain',''],
+['The Lion Sleeps Tonight','The Tokens','D','','','tout le morceau','Variante I–IV–I–V. En français : Le lion est mort ce soir.'],
+['Canon en ré','Johann Pachelbel','E','D','Ré – La – Sim – Fa#m – Sol – Ré – Sol – La','tout le morceau','La grille d\'origine.'],
+['Basket Case','Green Day','E','Eb','Mib – Sib – Dom – Solm – Lab – Mib – Sib','couplet','Version raccourcie : le 2e IV saute.'],
+['Go West','Pet Shop Boys','E','','','tout le morceau',''],
+['Memories','Maroon 5','E','B','Si – Fa# – Sol#m – Ré#m – Mi – Si – Mi – Fa#','tout le morceau',''],
+['Graduation (Friends Forever)','Vitamin C','E','','','refrain',''],
+['Streets of London','Ralph McTell','E','C','Do – Sol – Lam – Mim – Fa – Do – Fa – Sol','couplet',''],
+['Rain and Tears',"Aphrodite's Child",'E','','','couplet',''],
+['Hit the Road Jack','Ray Charles','F','Am','Lam – Sol – Fa – Mi','tout le morceau',''],
+['Sultans of Swing','Dire Straits','F','Dm','Rém – Do – Sib – La','couplet',''],
+['Runaway','Del Shannon','F','Am','Lam – Sol – Fa – Mi','couplet',''],
+["Walk, Don't Run",'The Ventures','F','Am','Lam – Sol – Fa – Mi','thème',''],
+['Stray Cat Strut','Stray Cats','F','Cm','Dom – Sib – Lab – Sol','couplet',''],
+['Sympathy for the Devil','The Rolling Stones','G','E','Mi – Ré – La – Mi','couplet',''],
+["Sweet Child O' Mine","Guns N' Roses",'G','D','Ré – Do – Sol – Ré','couplet','Accordé un demi-ton plus bas.'],
+['Hey Jude','The Beatles','G','F','Fa – Mib – Sib – Fa','final « na na na »','Le couplet utilise une autre grille.'],
+['Gloria','Them','G','E','Mi – Ré – La','tout le morceau',''],
+['Sweet Home Alabama','Lynyrd Skynyrd','G','D','Ré – Do – Sol','tout le morceau',"On peut aussi l'entendre en Sol (V–IV–I)."],
+['Royals','Lorde','G','D','Ré – Do – Sol','refrain',''],
+['Fortunate Son','Creedence Clearwater Revival','G','G','Sol – Fa – Do – Sol','couplet',''],
+['Back in Black','AC/DC','G','E','Mi – Ré – La','riff du couplet',''],
+["Can't You See",'The Marshall Tucker Band','G','D','Ré – Do – Sol','tout le morceau',''],
+['Johnny B. Goode','Chuck Berry','H','','','couplet',''],
+['Hound Dog','Elvis Presley','H','','','tout le morceau',''],
+['Rock Around the Clock','Bill Haley & His Comets','H','','','couplet',''],
+['Tutti Frutti','Little Richard','H','','','couplet',''],
+['Pride and Joy','Stevie Ray Vaughan','H','E','','couplet','Un shuffle texan.'],
+['Sweet Home Chicago','The Blues Brothers','H','','','couplet',''],
+['Blue Suede Shoes','Carl Perkins','H','','','couplet','Les « stops » du début restent sur le I.'],
+['Kansas City','Wilbert Harrison','H','','','couplet',''],
+['Shake, Rattle and Roll','Big Joe Turner','H','','','couplet',''],
+['Rock and Roll','Led Zeppelin','H','A','','couplet',''],
+['Crossroads','Cream','H','','','couplet',''],
+['Roll Over Beethoven','Chuck Berry','H','','','couplet',''],
+['Maybellene','Chuck Berry','H','','','couplet',''],
+['Long Tall Sally','Little Richard','H','','','couplet',''],
+['Mustang Sally','Wilson Pickett','H','','','couplet',''],
+['Red House','Jimi Hendrix','H','','','couplet','Un blues lent.'],
+['See You Later, Alligator','Bill Haley & His Comets','H','','','couplet',''],
+['Wooly Bully','Sam the Sham & the Pharaohs','H','','','couplet',''],
+['Sweet Dreams (Are Made of This)','Eurythmics','I','Cm','Dom – Lab – Sol','couplet',''],
+['Smooth','Santana ft. Rob Thomas','I','Am','Lam – Fa – Mi7','couplet',''],
+['All Along the Watchtower','Jimi Hendrix','J','Cm','Dom – Sib – Lab – Sib','tout le morceau','Formes de Do#m avec la guitare accordée un demi-ton plus bas.'],
+['Mad World','Gary Jules','K','Fm','Fam – Lab – Mib – Sib','couplet',''],
+['Creep','Radiohead','L','G','Sol – Si – Do – Dom','tout le morceau',''],
+['The Air That I Breathe','The Hollies','L','','','couplet','La chanson qui a inspiré Creep.'],
+['Boulevard of Broken Dreams','Green Day','M','G','Mim – Sol – Ré – La','couplet',''],
+['Viva la Vida','Coldplay','N','Ab','Réb – Mib – Lab – Fam','tout le morceau',''],
+['Clocks','Coldplay','O','Eb','Mib – Sibm – Sibm – Fam','riff de piano',''],
+['Fly Me to the Moon','Frank Sinatra','P','Am','Lam7 – Rém7 – Sol7 – Domaj7 – Famaj7 – Siø7 – Mi7 – Lam7','couplet',''],
+['I Will Survive','Gloria Gaynor','P','Am','Lam – Rém – Sol – Do – Fa – Siø – Mi','couplet',''],
+['Still Got the Blues','Gary Moore','P','Am','','couplet',''],
+['Les Feuilles mortes','Yves Montand','P','','','couplet','Autumn Leaves en anglais.']
+];
+
+let custom=store.get('custom',[]);
+const songs=()=>RAW.concat(custom).filter(r=>G[r[2]]).map(r=>({t:r[0],a:r[1],g:r[2],k:r[3]||'',ch:r[4]||'',s:r[5]||'',n:r[6]||'',id:(r[0]+'|'+r[1]).toLowerCase()}));
+let set=Object.assign({lvl:1,nb:6,focus:'',rev:true},store.get('settings',{}));
+let stats=store.get('stats',{}),err=store.get('err',{}),vids=store.get('vids',{});
+let apiKey=store.get('apikey','');
+let best=store.get('best',0),score=0,tot=0,good=0,streak=0,qn=0;
+let cur=null,answered=false,hints=0,recent=[];
+
+/* ---------- Tonalités et synthé ---------- */
+const NOTE={C:0,D:2,E:4,F:5,G:7,A:9,B:11},LET={C:'Do',D:'Ré',E:'Mi',F:'Fa',G:'Sol',A:'La',B:'Si'};
+const pk=k=>{const m=/^([A-G])([#b]?)(m?)$/.exec(k||'');if(!m)return null;return{r:(NOTE[m[1]]+(m[2]=='#'?1:m[2]=='b'?-1:0)+12)%12,min:!!m[3],fr:LET[m[1]]+m[2]}};
+const keyFr=k=>{const p=pk(k);return p?p.fr+(p.min?' mineur':' majeur'):''};
+const RN={i:1,ii:2,iii:3,iv:4,v:5,vi:6,vii:7},SC={maj:[0,2,4,5,7,9,11],min:[0,2,3,5,7,8,10]};
+const chordOf=(tok,mode)=>{const m=/^(b|#)?([ivIV]+)(°|ø)?(maj7|7)?$/.exec(tok);if(!m)return null;const low=m[2]===m[2].toLowerCase();let s=SC[mode][RN[m[2].toLowerCase()]-1]+(m[1]=='b'?-1:m[1]=='#'?1:0);let iv=m[3]?[0,3,6]:low?[0,3,7]:[0,4,7];if(m[3]=='ø')iv=[0,3,6,10];else if(m[4]=='maj7')iv=iv.concat(11);else if(m[4]=='7')iv=iv.concat(10);return{s,iv,min:iv[1]==3}};
+let ac=null;
+const actx=()=>{if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();if(ac.state=='suspended')ac.resume();return ac};
+const tone=(m,t,d,v)=>{const c=actx(),o=c.createOscillator(),g=c.createGain();o.type='triangle';o.frequency.value=440*Math.pow(2,(m-69)/12);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(c.destination);o.start(t);o.stop(t+d+.05)};
+function playGrid(g,k){
+  try{
+    const gr=G[g],p=pk(k)||{r:0,min:gr.m=='min'};let root=p.r;
+    if(gr.m=='min'&&!p.min)root=(root+9)%12;
+    if(gr.m=='maj'&&p.min)root=(root+3)%12;
+    pauseVideo();
+    const c=actx(),toks=gr.d.split(' '),dur=toks.length>8?.5:.85;let t=c.currentTime+.08;const base=48+root;
+    toks.forEach(tok=>{const ch=chordOf(tok,gr.m);if(!ch)return;let r=base+ch.s;if(r>58)r-=12;tone(r-12,t,dur*.95,.18);ch.iv.forEach(x=>tone(r+x,t,dur*.95,.08));t+=dur});
+  }catch(e){}
+}
+
+/* ---------- YouTube ---------- */
+let yt=null,ytReady=false,pending=null,speed=1;
+const vmsg=(txt,btns)=>{$('vmsg').hidden=false;$('vmsgT').textContent=txt;$('vmsgB').innerHTML=(btns||[]).map(b=>`<button data-a="${b[0]}">${esc(b[1])}</button>`).join('')};
+window.onYouTubeIframeAPIReady=()=>{
+  yt=new YT.Player('player',{width:'100%',height:'100%',playerVars:{rel:0,playsinline:1,modestbranding:1},
+    events:{onReady:()=>{ytReady=true;if(pending)cue(pending);else if(!cur)vmsg('Appuie sur « Morceau suivant » pour commencer.')},onError:onYtErr}});
+};
+{const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>vmsg('Le lecteur YouTube ne se charge pas. Vérifie ta connexion.');document.head.append(s)}
+function cue(id){if(!ytReady){pending=id;return}pending=null;$('vmsg').hidden=true;try{yt.cueVideoById(id);yt.setPlaybackRate(speed)}catch(e){}}
+function pauseVideo(){try{if(yt&&ytReady)yt.pauseVideo()}catch(e){}}
+function onYtErr(){if(!cur)return;const c=vids[cur.id];if(c&&c.i<c.list.length-1){c.i++;store.set('vids',vids);cue(c.list[c.i])}else vmsg("Cette vidéo ne peut pas être lue ici. Colle un autre lien sous le lecteur ou ouvre-la sur YouTube.")}
+async function findVideo(song,force){
+  const c=vids[song.id];
+  if(c&&c.list&&c.list.length&&!force)return c.list[c.i]||c.list[0];
+  if(!apiKey){vmsg("Ajoute ta clé API YouTube pour charger les vidéos automatiquement, ou colle un lien sous le lecteur.",[['set','Ajouter ma clé']]);return null}
+  vmsg('Recherche de la vidéo…');
+  try{
+    const r=await fetch('https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=6&q='+encodeURIComponent(song.t+' '+song.a)+'&key='+encodeURIComponent(apiKey));
+    const j=await r.json();
+    if(j.error){const q=/quota/i.test(j.error.message||'');vmsg(q?"Quota YouTube du jour atteint. Colle un lien à la main, ou reviens demain.":"La clé API est refusée : "+(j.error.message||'erreur'),q?[]:[['set','Vérifier ma clé']]);return null}
+    const list=(j.items||[]).map(x=>x.id&&x.id.videoId).filter(Boolean);
+    if(!list.length){vmsg('Aucune vidéo trouvée. Colle un lien sous le lecteur.');return null}
+    vids[song.id]={list,i:0};store.set('vids',vids);return list[0];
+  }catch(e){vmsg('Impossible de joindre YouTube. Vérifie ta connexion.');return null}
+}
+const ytId=s=>{s=(s||'').trim();const m=/(?:v=|youtu\.be\/|embed\/|shorts\/|live\/)([\w-]{11})/.exec(s);return m?m[1]:/^[\w-]{11}$/.test(s)?s:null};
+
+/* ---------- Quiz ---------- */
+const levelGrids=()=>Object.keys(G).filter(k=>set.lvl==2||G[k].l==1);
+function pool(){let p=songs().filter(s=>set.lvl==2||G[s.g].l==1);if(set.focus)p=p.filter(s=>s.g==set.focus);return p}
+function pick(){
+  const p=pool();if(!p.length)return null;
+  let c=p.filter(s=>!recent.includes(s.id));if(!c.length)c=p;
+  const w=c.map(s=>1+(set.rev?(err[s.id]||0)*3:0));let r=Math.random()*w.reduce((a,b)=>a+b,0);
+  for(let i=0;i<c.length;i++){r-=w[i];if(r<=0)return c[i]}return c[c.length-1];
+}
+function choicesFor(g){
+  let all=levelGrids();if(!all.includes(g))all.push(g);
+  const nb=set.nb=='all'?all.length:+set.nb;if(all.length<=nb)return all;
+  const out=[g];
+  for(const x of shuffle((CONF[g]||'').split('').filter(x=>all.includes(x)))){if(out.length>=Math.min(3,nb))break;out.push(x)}
+  const rest=shuffle(all.filter(x=>!out.includes(x)));while(out.length<nb)out.push(rest.shift());
+  return shuffle(out);
+}
+function updScore(){$('sScore').textContent=score;$('sTot').textContent=good+'/'+tot;$('sStreak').textContent=streak;$('sBest').textContent=best}
+async function next(){
+  cur=pick();answered=false;hints=0;$('fb').hidden=true;$('hTxt').textContent='';
+  if(!cur){$('songT').textContent='Aucun morceau';$('songA').textContent='Change les réglages du quiz.';$('choices').innerHTML='';return}
+  recent.push(cur.id);if(recent.length>15)recent.shift();qn++;
+  $('qNum').textContent='Morceau '+qn;$('songT').textContent=cur.t;$('songA').textContent=cur.a;
+  $('songS').hidden=false;$('songS').textContent='À écouter : '+cur.s;
+  $('ytLink').href='https://www.youtube.com/results?search_query='+encodeURIComponent(cur.t+' '+cur.a);
+  $('pasteI').value='';
+  $('choices').innerHTML=choicesFor(cur.g).map(g=>`<div class="ch"><button class="opt" data-g="${g}"><b>${esc(G[g].n)}</b><span>${esc(deg(g))}</span></button><button class="lis" data-p="${g}" hidden aria-label="Écouter ${esc(G[g].n)}">Écouter</button></div>`).join('');
+  const me=cur;pauseVideo();
+  const id=await findVideo(cur);
+  if(id&&me===cur)cue(id);
+}
+function answer(g,btn){
+  if(answered||!cur)return;answered=true;tot++;
+  const ok=g==cur.g,pts=ok?Math.max(1,3-hints):0;score+=pts;
+  const st=stats[cur.g]||(stats[cur.g]={ok:0,n:0});st.n++;if(ok)st.ok++;store.set('stats',stats);
+  if(ok){good++;streak++;err[cur.id]=Math.max(0,(err[cur.id]||0)-1)}else{streak=0;err[cur.id]=(err[cur.id]||0)+1}
+  store.set('err',err);if(streak>best){best=streak;store.set('best',best)}
+  document.querySelectorAll('.opt').forEach(b=>{if(b.dataset.g==cur.g)b.classList.add('ok');else if(b===btn)b.classList.add('ko')});
+  const gr=G[cur.g],kf=keyFr(cur.k);
+  $('fbH').textContent=ok?`Bien joué, +${pts} point${pts>1?'s':''}`:`Raté : c'était « ${gr.n} »`;
+  $('fbH').className=ok?'okt':'kot';
+  $('fbB').innerHTML=`<p class="big">${esc(deg(cur.g))}</p>`+(kf?`<p>Tonalité : ${esc(kf)}</p>`:'')+(cur.ch?`<p>Accords : ${esc(cur.ch)}</p>`:'')+(cur.n?`<p>${esc(cur.n)}</p>`:'')+(!ok?`<p class="mut">Tu as choisi « ${esc(G[g].n)} » (${esc(deg(g))}).</p>`:'')+`<p class="mut">Pour la reconnaître : ${esc(gr.tip[0].toLowerCase()+gr.tip.slice(1))}</p>`;
+  $('fb').hidden=false;updScore();
+}
+function hint1(){
+  if(!cur||answered)return;
+  const gr=G[cur.g],toks=gr.d.split(' '),f=chordOf(toks[0],gr.m);
+  const n=new Set(toks.map(t=>t.replace(/maj7|ø7|7|ø|°/g,''))).size;
+  hints++;$('hTxt').textContent=`Indice : la boucle démarre sur un accord ${f&&f.min?'mineur':'majeur'} et utilise ${n} accords différents.`;
+}
+function hint2(){
+  if(!cur||answered)return;
+  hints++;document.querySelectorAll('.lis').forEach(b=>b.hidden=false);
+  $('hTxt').textContent='Indice : écoute chaque grille au synthé, dans la tonalité du morceau, et compare avec la vidéo.';
+}
+
+/* ---------- Carnet ---------- */
+function renderCarnet(){
+  const all=songs();
+  $('cGrid').innerHTML=Object.keys(G).map(k=>{const g=G[k],st=stats[k],pct=st&&st.n?Math.round(st.ok/st.n*100):null,list=all.filter(s=>s.g==k);
+    return `<article class="gc"><header><h3>${esc(g.n)}</h3><span class="tag">${g.l==1?'Essentiel':'Avancé'}</span></header><p class="big">${esc(deg(k))}</p><p class="mut sm">${esc(g.tip)}</p><div class="bar"><i style="width:${pct||0}%"></i></div><p class="mut sm">${pct==null?'Pas encore jouée':pct+' % de réussite sur '+st.n+' essai'+(st.n>1?'s':'')}</p><div class="row"><button data-play="${k}">Écouter</button><button data-train="${k}">S'entraîner</button></div><details><summary>${list.length} morceau${list.length>1?'x':''}</summary><ul>${list.map(s=>`<li>${esc(s.t)} <span class="mut">– ${esc(s.a)}</span></li>`).join('')}</ul></details></article>`}).join('');
+  $('custL').innerHTML=custom.map((r,i)=>`<li>${esc(r[0])} – ${esc(r[1])} (${esc(G[r[2]]?G[r[2]].n:r[2])}) <button class="lis" data-del="${i}">Retirer</button></li>`).join('');
+}
+
+/* ---------- Réglages ---------- */
+function fillSettings(){
+  $('oLvl').value=set.lvl;$('oNb').value=set.nb;$('oRev').checked=set.rev;
+  $('oFocus').innerHTML='<option value="">Toutes</option>'+Object.keys(G).map(k=>`<option value="${k}">${esc(G[k].n)} (${esc(deg(k))})</option>`).join('');
+  $('oFocus').value=set.focus;
+  $('aG').innerHTML=Object.keys(G).map(k=>`<option value="${k}">${esc(G[k].n)}</option>`).join('');
+  $('keyI').value=apiKey;$('keyMsg').textContent=apiKey?'Une clé est enregistrée.':'Aucune clé pour l\'instant.';
+  $('origin').textContent=location.origin+'/*';
+}
+const saveSet=()=>store.set('settings',set);
+
+function show(v){
+  ['quiz','carnet','reglages'].forEach(x=>{$('v-'+x).hidden=x!=v});
+  document.querySelectorAll('.tabs button').forEach(b=>{if(b.dataset.v==v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+  if(v=='carnet')renderCarnet();if(v=='reglages')fillSettings();
+}
+
+/* ---------- Évènements ---------- */
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)});
+$('choices').addEventListener('click',e=>{const o=e.target.closest('.opt');if(o)return answer(o.dataset.g,o);const l=e.target.closest('.lis');if(l&&cur)playGrid(l.dataset.p,cur.k)});
+$('vmsgB').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.a=='set')show('reglages')});
+$('bNext').onclick=next;$('bNext2').onclick=next;
+$('bH1').onclick=hint1;$('bH2').onclick=hint2;
+$('bPlayGrid').onclick=()=>{if(cur)playGrid(cur.g,cur.k)};
+$('bPlay').onclick=()=>{try{if(!ytReady)return;yt.getPlayerState()==1?yt.pauseVideo():yt.playVideo()}catch(e){}};
+$('bBack').onclick=()=>{try{yt.seekTo(Math.max(0,yt.getCurrentTime()-10),true)}catch(e){}};
+$('bFwd').onclick=()=>{try{yt.seekTo(yt.getCurrentTime()+10,true)}catch(e){}};
+$('bSpeed').onclick=()=>{speed=speed==1?.75:speed==.75?.5:1;$('bSpeed').textContent='Vitesse × '+String(speed).replace('.',',');try{yt.setPlaybackRate(speed)}catch(e){}};
+$('bOther').onclick=async()=>{if(!cur)return;const c=vids[cur.id];if(c&&c.list.length>1){c.i=(c.i+1)%c.list.length;store.set('vids',vids);cue(c.list[c.i])}else{const id=await findVideo(cur,true);if(id)cue(id)}};
+$('pasteF').addEventListener('submit',e=>{e.preventDefault();if(!cur)return;const id=ytId($('pasteI').value);if(!id){$('pasteI').setCustomValidity('Lien YouTube non reconnu');$('pasteI').reportValidity();return}$('pasteI').setCustomValidity('');vids[cur.id]={list:[id],i:0,manual:true};store.set('vids',vids);cue(id)});
+$('pasteI').addEventListener('input',()=>$('pasteI').setCustomValidity(''));
+$('keyF').addEventListener('submit',e=>{e.preventDefault();apiKey=$('keyI').value.trim();store.set('apikey',apiKey);$('keyMsg').textContent=apiKey?'Clé enregistrée. Retourne au quiz.':'Clé effacée.';if(cur&&apiKey&&!vids[cur.id])findVideo(cur).then(id=>{if(id)cue(id)})});
+$('oLvl').onchange=e=>{set.lvl=+e.target.value;if(set.focus&&G[set.focus].l>set.lvl)set.focus='';saveSet();fillSettings()};
+$('oNb').onchange=e=>{set.nb=e.target.value=='all'?'all':+e.target.value;saveSet()};
+$('oFocus').onchange=e=>{set.focus=e.target.value;if(set.focus&&G[set.focus].l>set.lvl)set.lvl=2;saveSet();fillSettings()};
+$('oRev').onchange=e=>{set.rev=e.target.checked;saveSet()};
+$('bClearV').onclick=()=>{vids={};store.set('vids',vids);$('setMsg').textContent='Vidéos oubliées : elles seront recherchées à nouveau.'};
+let resetArm=false;
+$('bReset').onclick=()=>{if(!resetArm){resetArm=true;$('bReset').textContent='Confirmer la remise à zéro';setTimeout(()=>{resetArm=false;$('bReset').textContent='Remettre les stats à zéro'},4000);return}stats={};err={};best=0;store.set('stats',stats);store.set('err',err);store.set('best',0);updScore();resetArm=false;$('bReset').textContent='Remettre les stats à zéro';$('setMsg').textContent='Statistiques remises à zéro.'};
+$('cGrid').addEventListener('click',e=>{const p=e.target.closest('[data-play]');if(p)return playGrid(p.dataset.play,'');const t=e.target.closest('[data-train]');if(t){set.focus=t.dataset.train;if(G[set.focus].l>set.lvl)set.lvl=2;saveSet();show('quiz');next()}});
+$('addF').addEventListener('submit',e=>{e.preventDefault();const k=$('aK').value.trim();if(k&&!pk(k)){$('addMsg').textContent='Tonalité non reconnue (ex. G, Am, F#m).';return}custom.push([$('aT').value.trim(),$('aA').value.trim(),$('aG').value,k,'',$('aS').value.trim()||'tout le morceau','Ajouté par toi.']);store.set('custom',custom);e.target.reset();$('addMsg').textContent='Morceau ajouté.';renderCarnet()});
+$('custL').addEventListener('click',e=>{const d=e.target.closest('[data-del]');if(d){custom.splice(+d.dataset.del,1);store.set('custom',custom);renderCarnet()}});
+
+updScore();
+}
+</script>
+</body>
+</html>
